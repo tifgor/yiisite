@@ -10,10 +10,26 @@ html, body {
     position: relative;
 }
 
+@font-face {
+    font-family: 'MyComicSans';
+    src: url('fonts/comic.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'MyComicSans';
+    src: url('fonts/comicbd.ttf') format('truetype');
+    font-weight: bold;
+    font-style: normal;
+    font-display: swap;
+}
+
 body {
     background: black url("https://www.transparenttextures.com/patterns/asfalt-light.png");
     color: lime;
-    font-family: "Comic Sans MS", "Comic Sans", "Comic Neue", "Chalkboard SE", cursive, sans-serif;
+    font-family: "MyComicSans";
     text-align: center;
     margin: 0;
     cursor: crosshair;
@@ -95,7 +111,7 @@ button:hover {
 
 .links a.hidden-link {
     all: unset;
-    color: rgb(6, 129, 6);
+    color: rgb(1, 190, 1);
     cursor: pointer;
     display: inline;
     font-size: inherit;
@@ -188,4 +204,66 @@ button:hover {
 body > *:not(#stars-container) {
     position: relative;
     z-index: 2;
+}
+
+
+.marquee-horizontal {
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 20px;
+    color: #00ff00;
+    background: black;
+    padding: 10px 0;
+    width: 100%;
+}
+
+.marquee-horizontal .marquee-content {
+    display: inline-block;
+    white-space: nowrap;
+    animation: marquee-alternate 3s linear infinite alternate;
+    padding-left: 0;
+}
+
+@keyframes marquee-alternate {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+
+.marquee-vertical {
+    position: fixed;
+    bottom: 10px;
+    left: 10px;
+    font-size: 12px;
+    color: #00ff00;
+    background: transparent;
+    text-align: left; 
+    z-index: 10;
+    pointer-events: none;
+    line-height: 1.4;
+}
+
+.marquee-vertical .marquee-content {
+    animation: marquee-scroll-up 2s linear infinite; 
+}
+
+@keyframes marquee-scroll-up {
+    0% {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+    10% {
+        opacity: 1;
+    }
+    90% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
 }
