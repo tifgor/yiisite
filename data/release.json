@@ -1,21 +1,19 @@
 {
-  "title": "киса96",
+  "title": "День недели",
   "description": [
-    "Это трек на благотворительный сборник \"suncycle vol.2\"",
-    "сделанный вместе с вами в течение 24 часов на стриме.",
-    "Первая наша песня на которой текст писал Ваня!"
+    "Сингл с грядущего альбома, который выйдет в феврале"
   ],
   "cover": "img/last-release-cover.jpg",
-  "cover_source_url": "",
-  "audio_url": "preview.mp3",
-  "listen_url": "https://music.yandex.ru/album/41502340/track/150082668",
+  "cover_source_url": "https://embers-digital-1.s3.eu-central-1.amazonaws.com/masters/images/1795981362132x764078122928701400_1796071112.png",
+  "audio_url": "",
+  "listen_url": "https://band.link/NzKos",
   "listen_label": "ЛАДНО ПОЙДУ ПОСЛУШАЮ",
-  "tracklist_url": "https://music.yandex.ru/album/38101207",
-  "tracklist_label": "📀 Tracklist: suncycle VOL. 2 (Full Album) • 30 tracks",
-  "player_title": "YELTSIN IS ILLUMINATI - киса96",
-  "extra_link_url": "https://www.youtube.com/watch?v=MItRUJAwlDk",
-  "extra_link_text": "Тут можно посмотреть как мы начинали писать ее на стриме",
-  "source_url": "",
-  "source_date": "",
-  "updated_at": "2026-12-22T15:30:00Z"
+  "tracklist_url": "https://band.link/NzKos",
+  "tracklist_label": "📀 Слушать: День недели",
+  "player_title": "YELTSIN IS ILLUMINATI - День недели",
+  "extra_link_url": "",
+  "extra_link_text": "",
+  "source_url": "https://t.me/yeltsinisilluminati/2668",
+  "source_date": "2026-12-17T21:00:27+00:00",
+  "updated_at": "2026-12-17T21:00:27+00:00"
 }
