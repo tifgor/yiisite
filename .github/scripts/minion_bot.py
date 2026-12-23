@@ -28,6 +28,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -444,6 +445,61 @@ PAPOY_SIGNS = [
 
 
 # ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+
+def format_user(user: dict) -> str:
+    user = user or {}
+    parts = [f"id={user.get('id', '?')}"]
+    username = user.get("username")
+    if username:
+        parts.append(f"@{username}")
+    name = " ".join(
+        part for part in (user.get("first_name"), user.get("last_name")) if part
+    )
+    if name:
+        parts.append(json.dumps(name, ensure_ascii=False))
+    return " ".join(parts)
+
+
+def log_event(
+    direction: str,
+    chat_id=None,
+    user: Optional[dict] = None,
+    text: Optional[str] = None,
+    data: Optional[str] = None,
+    note: Optional[str] = None,
+) -> None:
+    """Write one conversation line to stdout (worker redirects it to minion_bot.log).
+
+    Token and other secrets are never passed here.
+    """
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    parts = [timestamp, f"[{direction}]"]
+    if chat_id is not None:
+        parts.append(f"chat={chat_id}")
+    if user:
+        parts.append(f"user=({format_user(user)})")
+    if data is not None:
+        parts.append(f"data={json.dumps(data, ensure_ascii=False)}")
+    if text is not None:
+        parts.append(f"text={json.dumps(text, ensure_ascii=False)}")
+    if note:
+        parts.append(f"note={json.dumps(note, ensure_ascii=False)}")
+    print(" ".join(parts), flush=True)
+
+
+def describe_non_text_message(message: dict) -> str:
+    for kind in (
+        "sticker", "photo", "voice", "audio", "video", "video_note",
+        "document", "animation", "contact", "location", "poll", "dice",
+    ):
+        if kind in message:
+            return f"<{kind}>"
+    return "<non-text>"
+
+
+# ---------------------------------------------------------------------------
 # Telegram API
 # ---------------------------------------------------------------------------
 
@@ -480,6 +536,7 @@ def send_message(token: str, chat_id, text: str, reply_markup: Optional[dict] = 
     if reply_markup:
         params["reply_markup"] = reply_markup
     api_call(token, "sendMessage", params, timeout=25)
+    log_event("OUT", chat_id=chat_id, text=text, note="keyboard" if reply_markup else None)
 
 
 def answer_callback(token: str, callback_id: str, text: str = "") -> None:
@@ -717,7 +774,22 @@ def handle_message(token: str, state: dict, message: dict) -> None:
     if chat_id is None:
         return
 
-    text = (message.get("text") or message.get("caption") or "").strip()
+    raw_text = message.get("text")
+    caption = message.get("caption")
+    if raw_text is not None:
+        log_event("IN", chat_id=chat_id, user=sender, text=raw_text)
+    elif caption is not None:
+        log_event(
+            "IN", chat_id=chat_id, user=sender, text=caption,
+            note=describe_non_text_message(message),
+        )
+    else:
+        log_event(
+            "IN", chat_id=chat_id, user=sender,
+            note=describe_non_text_message(message),
+        )
+
+    text = (raw_text or caption or "").strip()
     command, argument = parse_command(text)
 
     if command in ("/start", "/help", "/menu"):
@@ -791,6 +863,8 @@ def handle_callback(token: str, state: dict, callback: dict) -> None:
     chat_id = chat.get("id", sender.get("id"))
     if chat_id is None:
         return
+
+    log_event("CALLBACK", chat_id=chat_id, user=sender, data=data)
 
     if data == "random":
         answer_callback(token, callback_id, "Bello!")

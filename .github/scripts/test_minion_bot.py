@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import io
 import unittest
+from contextlib import redirect_stdout
 from unittest import mock
 
 import minion_bot
@@ -128,6 +130,37 @@ class HandlerTests(unittest.TestCase):
         minion_bot.set_pending(self.state, 42, "minion")
         minion_bot.handle_message("TOKEN", self.state, self.message("/cancel"))
         self.assertIsNone(minion_bot.get_pending(self.state, 42))
+
+    def test_conversation_is_logged_in_and_out(self):
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            minion_bot.handle_message("TOKEN", self.state, self.message("привет"))
+        output = buffer.getvalue()
+        self.assertIn("[IN]", output)
+        self.assertIn('text="привет"', output)
+        self.assertIn("[OUT]", output)
+        self.assertIn("chat=42", output)
+
+    def test_non_text_message_is_logged(self):
+        buffer = io.StringIO()
+        sticker_message = {"chat": {"id": 42}, "from": {"id": 42}, "sticker": {}}
+        with redirect_stdout(buffer):
+            minion_bot.handle_message("TOKEN", self.state, sticker_message)
+        self.assertIn("<sticker>", buffer.getvalue())
+
+    def test_callback_is_logged(self):
+        buffer = io.StringIO()
+        callback = {
+            "id": "cb", "data": "papoy",
+            "message": {"chat": {"id": 42}},
+            "from": {"id": 42, "username": "tester"},
+        }
+        with redirect_stdout(buffer):
+            minion_bot.handle_callback("TOKEN", self.state, callback)
+        output = buffer.getvalue()
+        self.assertIn("[CALLBACK]", output)
+        self.assertIn('data="papoy"', output)
+        self.assertIn("user=(id=42 @tester)", output)
 
 
 if __name__ == "__main__":

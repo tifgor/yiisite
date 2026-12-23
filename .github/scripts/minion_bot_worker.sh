@@ -12,6 +12,7 @@
 # MINION_BOT_PYTHON and MINION_BOT_POLL_TIMEOUT.
 
 set -u
+umask 077
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"

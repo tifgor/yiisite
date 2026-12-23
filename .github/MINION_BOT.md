@@ -88,6 +88,30 @@ bash ~/yiisite-repo/.github/scripts/minion_bot_worker.sh restart
 
 Полностью отключить — убрать строку с `minion_bot_worker.sh` из `crontab -e` и выполнить `stop`.
 
+## Логи переписки
+
+Все входящие сообщения, нажатия кнопок и ответы бота пишутся в `~/minion_bot.log` (файл вне web-root). Формат — одна строка на событие:
+
+```text
+2026-12-23T20:42:08Z [IN] chat=42 user=(id=42 @username "Имя") text="/minion привет"
+2026-12-23T20:42:08Z [OUT] chat=42 text="🍌 <b>Перевод на миньонский:</b>..." note="keyboard"
+2026-12-23T20:42:08Z [CALLBACK] chat=42 user=(id=42 @username "Имя") data="papoy"
+```
+
+Смотреть в реальном времени:
+
+```bash
+tail -f ~/minion_bot.log
+```
+
+Файл лога и состояния лучше закрыть от других пользователей:
+
+```bash
+chmod 600 ~/minion_bot.log ~/minion_bot_state.json ~/minion_bot_token
+```
+
+Токен в лог не попадает. Если лог разрастётся, его можно очистить: `: > ~/minion_bot.log`.
+
 ## Тесты
 
 ```bash
