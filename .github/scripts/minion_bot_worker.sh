@@ -25,7 +25,7 @@ TOKEN_FILE="${MINION_BOT_TOKEN_FILE:-$BASE_DIR/minion_bot_token}"
 STATE_FILE="${MINION_BOT_STATE_FILE:-$BASE_DIR/minion_bot_state.json}"
 LOG_FILE="${MINION_BOT_LOG_FILE:-$BASE_DIR/minion_bot.log}"
 PID_FILE="${MINION_BOT_PID_FILE:-$BASE_DIR/minion_bot.pid}"
-POLL_TIMEOUT="${MINION_BOT_POLL_TIMEOUT:-25}"
+POLL_TIMEOUT="${MINION_BOT_POLL_TIMEOUT:-5}"
 
 python_is_supported() {
     local binary="$1"

@@ -504,6 +504,7 @@ def describe_non_text_message(message: dict) -> str:
 # ---------------------------------------------------------------------------
 
 def api_call(token: str, method: str, params: dict, timeout: int = 30):
+    started = time.monotonic()
     url = f"{API_BASE}{token}/{method}"
     data = json.dumps(params, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
@@ -521,6 +522,13 @@ def api_call(token: str, method: str, params: dict, timeout: int = 30):
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")
         raise RuntimeError(f"Telegram {method} HTTP {exc.code}: {detail}") from exc
+    elapsed = time.monotonic() - started
+    if method != "getUpdates" and elapsed > 2.0:
+        print(
+            f"WARNING: Telegram {method} took {elapsed:.1f}s",
+            file=sys.stderr,
+            flush=True,
+        )
     if not payload.get("ok"):
         raise RuntimeError(f"Telegram {method} failed: {payload}")
     return payload.get("result")
@@ -543,7 +551,12 @@ def answer_callback(token: str, callback_id: str, text: str = "") -> None:
     params = {"callback_query_id": callback_id}
     if text:
         params["text"] = text
-    api_call(token, "answerCallbackQuery", params, timeout=15)
+    try:
+        api_call(token, "answerCallbackQuery", params, timeout=15)
+    except Exception as exc:  # noqa: BLE001
+        # A stale callback must not abort the reply: sending the prompt/text is
+        # more important than the little toast notification in Telegram.
+        print(f"WARNING: answerCallbackQuery failed: {exc}", file=sys.stderr, flush=True)
 
 
 # ---------------------------------------------------------------------------
@@ -949,7 +962,7 @@ def read_token(token_file: Optional[Path]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--loop", action="store_true", help="Run continuously with long polling")
-    parser.add_argument("--poll-timeout", type=int, default=25, help="Long-poll timeout seconds")
+    parser.add_argument("--poll-timeout", type=int, default=5, help="Long-poll timeout seconds")
     parser.add_argument(
         "--state",
         default=str(Path.home() / "minion_bot_state.json"),

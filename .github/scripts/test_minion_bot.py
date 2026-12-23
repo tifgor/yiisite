@@ -148,6 +148,26 @@ class HandlerTests(unittest.TestCase):
             minion_bot.handle_message("TOKEN", self.state, sticker_message)
         self.assertIn("<sticker>", buffer.getvalue())
 
+    def test_stale_callback_still_sends_reply(self):
+        calls = []
+
+        def fake(token, method, params, timeout=30):
+            calls.append((method, params))
+            if method == "answerCallbackQuery":
+                raise RuntimeError("Bad Request: query is too old")
+            return True
+
+        callback = {
+            "id": "old", "data": "papoy",
+            "message": {"chat": {"id": 42}},
+            "from": {"id": 42},
+        }
+        with mock.patch.object(minion_bot, "api_call", side_effect=fake):
+            with redirect_stdout(io.StringIO()), mock.patch("sys.stderr", io.StringIO()):
+                minion_bot.handle_callback("TOKEN", self.state, callback)
+        self.assertEqual([method for method, _ in calls], ["answerCallbackQuery", "sendMessage"])
+        self.assertEqual(minion_bot.get_pending(self.state, 42), "papoy")
+
     def test_callback_is_logged(self):
         buffer = io.StringIO()
         callback = {
