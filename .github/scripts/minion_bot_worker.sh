@@ -26,23 +26,34 @@ LOG_FILE="${MINION_BOT_LOG_FILE:-$BASE_DIR/minion_bot.log}"
 PID_FILE="${MINION_BOT_PID_FILE:-$BASE_DIR/minion_bot.pid}"
 POLL_TIMEOUT="${MINION_BOT_POLL_TIMEOUT:-25}"
 
+python_is_supported() {
+    local binary="$1"
+    [ -n "$binary" ] && [ -x "$binary" ] || return 1
+    "$binary" -c 'import sys, ssl, urllib.request; raise SystemExit(0 if sys.version_info >= (3, 7) else 1)' >/dev/null 2>&1
+}
+
 find_python() {
-    if [ -n "${MINION_BOT_PYTHON:-}" ] && [ -x "${MINION_BOT_PYTHON}" ]; then
+    if [ -n "${MINION_BOT_PYTHON:-}" ] && python_is_supported "${MINION_BOT_PYTHON}"; then
         printf '%s' "$MINION_BOT_PYTHON"
         return 0
     fi
     local candidate
-    for candidate in /usr/bin/python3 /usr/local/bin/python3 /opt/python3/bin/python3 /usr/bin/python /usr/local/bin/python; do
-        if [ -x "$candidate" ]; then
+    for candidate in \
+        /usr/bin/python3.12 /usr/bin/python3.11 /usr/bin/python3.10 /usr/bin/python3.9 \
+        /usr/bin/python3.8 /usr/bin/python3.7 /usr/bin/python3.6 \
+        /usr/local/bin/python3 /usr/bin/python3 /opt/python3/bin/python3 \
+        /usr/bin/python /usr/local/bin/python; do
+        if python_is_supported "$candidate"; then
             printf '%s' "$candidate"
             return 0
         fi
     done
-    candidate="$(command -v python3 2>/dev/null || command -v python 2>/dev/null || true)"
-    if [ -n "$candidate" ]; then
-        printf '%s' "$candidate"
-        return 0
-    fi
+    for candidate in "$(command -v python3 2>/dev/null || true)" "$(command -v python 2>/dev/null || true)"; do
+        if python_is_supported "$candidate"; then
+            printf '%s' "$candidate"
+            return 0
+        fi
+    done
     return 1
 }
 
@@ -80,7 +91,7 @@ start_bot() {
     fi
     local python_bin
     python_bin="$(find_python)" || {
-        echo "ERROR: python3 not found; set MINION_BOT_PYTHON=/path/to/python3" >&2
+        echo "ERROR: Python 3.7+ not found; set MINION_BOT_PYTHON=/path/to/python3" >&2
         return 1
     }
 

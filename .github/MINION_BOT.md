@@ -47,7 +47,7 @@ python3 --version
 python3 ~/yiisite-repo/.github/scripts/minion_bot.py --token-file ~/minion_bot_token --state ~/minion_bot_state.json
 ```
 
-Напиши боту `/start` и запусти команду ещё раз — должен прийти ответ. Если `python3` не найден, проверь `python --version` и замени команду в cron.
+Напиши боту `/start` и запусти команду ещё раз — должен прийти ответ. Нужен Python 3.7+; watchdog сам выбирает подходящий интерпретатор (например `/usr/bin/python3.12`) и проверяет наличие `ssl`/`urllib`. Если ни один не подошёл, можно задать вручную: `MINION_BOT_PYTHON=/путь/к/python3.12`.
 
 ### 4. Заменить cron на loop + watchdog
 
