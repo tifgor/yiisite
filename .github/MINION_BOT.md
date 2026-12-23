@@ -10,13 +10,15 @@
 
 ## Как работает
 
-`minion_bot.py` вызывает Telegram `getUpdates` и отвечает на новые сообщения. По умолчанию он делает один проход и выходит — это удобно для cron на reg.ru:
+`minion_bot.py --loop` работает через Telegram long polling: один процесс постоянно ждёт новые сообщения и отвечает почти мгновенно. Cron нужен только как watchdog — раз в минуту проверяет, что процесс жив, и перезапускает его, если хостинг его убил:
 
 ```cron
-* * * * * python3 .../minion_bot.py ...
+* * * * * /bin/bash /path/to/minion_bot_worker.sh >> /path/to/minion_bot_worker.log 2>&1
 ```
 
-То есть ответ приходит в течение примерно минуты. Offset и ожидающие режимы хранятся в JSON-файле состояния вне web-root. Для мгновенных ответов можно запустить `python3 minion_bot.py --loop` на машине/сервере, где процесс может работать постоянно.
+Это легче для сервера, чем отдельный polling каждые 10 секунд: одно соединение и один Python-процесс, watchdog обычно просто видит, что процесс уже работает, и сразу выходит.
+
+Offset и ожидающие режимы хранятся в JSON-файле состояния вне web-root. Важно не запускать одновременно старую cron-строку с `minion_bot.py` (один проход) и новый loop-процесс: они будут мешать друг другу через `getUpdates`.
 
 Важно: Telegram не даёт ботам писать первым. Пользователь должен сам написать боту или нажать Start.
 
@@ -47,30 +49,44 @@ python3 ~/yiisite-repo/.github/scripts/minion_bot.py --token-file ~/minion_bot_t
 
 Напиши боту `/start` и запусти команду ещё раз — должен прийти ответ. Если `python3` не найден, проверь `python --version` и замени команду в cron.
 
-### 4. Добавить cron (раз в минуту)
+### 4. Заменить cron на loop + watchdog
 
-Сначала посмотри, что уже есть, чтобы не дублировать:
+Сначала посмотри, что уже есть:
 
 ```bash
 crontab -l
 ```
 
-Если строки с `minion_bot.py` ещё нет:
+Команда ниже убирает старую строку с `minion_bot.py` (одноразовый запуск) и добавляет строку с `minion_bot_worker.sh`:
 
 ```bash
-(crontab -l 2>/dev/null; echo '* * * * * /usr/bin/python3 /var/www/u3436763/data/yiisite-repo/.github/scripts/minion_bot.py --token-file /var/www/u3436763/data/minion_bot_token --state /var/www/u3436763/data/minion_bot_state.json >> /var/www/u3436763/data/minion_bot.log 2>&1') | crontab -
+(crontab -l 2>/dev/null | grep -v 'minion_bot.py'; echo '* * * * * /bin/bash /var/www/u3436763/data/yiisite-repo/.github/scripts/minion_bot_worker.sh >> /var/www/u3436763/data/minion_bot_worker.log 2>&1') | crontab -
+```
+
+Запустить сразу, не дожидаясь cron:
+
+```bash
+bash ~/yiisite-repo/.github/scripts/minion_bot_worker.sh restart
 ```
 
 Проверка:
 
 ```bash
 crontab -l
+bash ~/yiisite-repo/.github/scripts/minion_bot_worker.sh status
 tail -n 20 ~/minion_bot.log
 ```
 
-### Остановить
+После этого ответы должны приходить почти сразу.
 
-Убрать строку с `minion_bot.py` из `crontab -e`.
+### Остановить / перезапустить
+
+```bash
+bash ~/yiisite-repo/.github/scripts/minion_bot_worker.sh stop
+bash ~/yiisite-repo/.github/scripts/minion_bot_worker.sh restart
+```
+
+Полностью отключить — убрать строку с `minion_bot_worker.sh` из `crontab -e` и выполнить `stop`.
 
 ## Тесты
 
