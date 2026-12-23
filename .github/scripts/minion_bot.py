@@ -907,7 +907,7 @@ def main() -> int:
             print(f"Processed {processed} update(s); offset={state['offset']}")
         return 0
 
-    print("Kevin the Minion bot is polling Telegram. Press Ctrl+C to stop.")
+    print("Kevin the Minion bot is polling Telegram. Press Ctrl+C to stop.", flush=True)
     while True:
         try:
             updates = get_updates(token, int(state["offset"]), poll_timeout=args.poll_timeout)
@@ -915,7 +915,7 @@ def main() -> int:
                 processed = process_updates(token, state, state_path, updates)
                 print(f"Processed {processed} update(s); offset={state['offset']}", flush=True)
         except KeyboardInterrupt:
-            print("Stopped.")
+            print("Stopped.", flush=True)
             return 0
         except Exception as exc:  # noqa: BLE001 - keep polling after network errors
             print(f"Polling error: {exc}", file=sys.stderr, flush=True)
