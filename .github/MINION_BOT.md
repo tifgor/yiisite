@@ -112,6 +112,21 @@ chmod 600 ~/minion_bot.log ~/minion_bot_state.json ~/minion_bot_token
 
 Токен в лог не попадает. Если лог разрастётся, его можно очистить: `: > ~/minion_bot.log`.
 
+## Защита от дублей
+
+Два одновременно запущенных бота с одним токеном мешают друг другу: Telegram начинает отдавать апдейты с задержкой, кнопки «протухают» (`query is too old`), а сообщения обрабатываются дважды. Поэтому:
+
+- `minion_bot.py --loop` берёт файловую блокировку `~/minion_bot_state.json.lock` и второй экземпляр сразу завершается с ошибкой;
+- `minion_bot_worker.sh` ищет процессы бота по `/proc/*/cmdline`, а не только по PID-файлу; `restart`/`stop` останавливают все найденные экземпляры, `start`/`ensure` не запускают второй;
+- действия воркера сериализуются блокировкой `~/minion_bot_worker.lock`.
+
+Проверить, что процесс ровно один:
+
+```bash
+ps aux | grep '[m]inion_bot.py'
+bash ~/yiisite-repo/.github/scripts/minion_bot_worker.sh status
+```
+
 ## Тесты
 
 ```bash

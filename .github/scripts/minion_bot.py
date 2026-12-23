@@ -32,6 +32,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+try:
+    import fcntl
+except ImportError:  # Windows (local development/tests)
+    fcntl = None
+
 API_BASE = "https://api.telegram.org/bot"
 USER_AGENT = "minion-kevin-bot/1.0"
 ALLOWED_UPDATES = ["message", "callback_query"]
@@ -993,6 +998,25 @@ def main() -> int:
         if processed:
             print(f"Processed {processed} update(s); offset={state['offset']}")
         return 0
+
+    # Only one long-polling process may use the token: two pollers duplicate and
+    # delay each other's updates. The lock is held until this process exits.
+    lock_handle = None
+    if fcntl is not None:
+        lock_path = state_path.with_name(state_path.name + ".lock")
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        lock_handle = open(lock_path, "w", encoding="utf-8")
+        try:
+            fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            print(
+                "ERROR: another minion_bot --loop is already running. Exiting.",
+                file=sys.stderr,
+                flush=True,
+            )
+            return 1
+        lock_handle.write(str(os.getpid()) + "\n")
+        lock_handle.flush()
 
     print("Kevin the Minion bot is polling Telegram. Press Ctrl+C to stop.", flush=True)
     while True:
